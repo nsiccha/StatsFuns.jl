@@ -50,7 +50,7 @@ function betalogcdf(α::T, β::T, x::T) where {T <: Real}
     if p < floatmin(p)
         # see https://dlmf.nist.gov/8.17#E8
         # we use E8 instead of E7 due to https://github.com/JuliaMath/HypergeometricFunctions.jl/issues/47
-        return -log(α) + xlogy(α, _x) + xlog1py(β, -_x) + log(_₂F₁(promote(α + β, 1, α + 1, _x)...; method = :positive)) - logbeta(α, β)
+        return _betalogcdf_small(α, β, _x, log(_x))
     elseif p <= 0.7
         return log(p)
     else
@@ -58,6 +58,13 @@ function betalogcdf(α::T, β::T, x::T) where {T <: Real}
     end
 end
 betalogcdf(α::Real, β::Real, x::Real) = betalogcdf(promote(α, β, x)...)
+
+# The caller may retain log(x) even when x itself underflows. This is the same
+# positive hypergeometric expansion used by betalogcdf (DLMF 8.17.8).
+function _betalogcdf_small(α, β, x, logx)
+    return -log(α) + α * logx + xlog1py(β, -x) +
+        log(_₂F₁(promote(α + β, 1, α + 1, x)...; method = :positive)) - logbeta(α, β)
+end
 
 function betalogccdf(α::Real, β::Real, x::Real)
     # Handle degenerate cases

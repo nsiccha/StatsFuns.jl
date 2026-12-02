@@ -38,7 +38,14 @@ for (f, fc) in (("cdf", "ccdf"), ("ccdf", "cdf"), ("logcdf", "logccdf"), ("logcc
     @eval function $ff(ν1::T, ν2::T, x::T) where {T <: Real}
         # Evaluate the smaller beta argument directly, swapping the parameters and tail
         # when r > 1. Forming u close to one loses the complementary tail's precision.
-        r = (ν1 * max(0, x)) / ν2
+        y = max(0, x)
+        ratio = ν1 / ν2
+        # Keep support endpoints even if the degree-of-freedom ratio overflows.
+        r = iszero(y) || isinf(y) ? (ν1 * y) / ν2 : ratio * y
+        if 0 < ν1 < Inf && 0 < ν2 < Inf && 0 < x < Inf &&
+                (!isfinite(r) || r < floatmin(float(r)) || ratio < floatmin(float(ratio)))
+            return $(Symbol("_fdist" * f * "_logratio"))(ν1, ν2, log(ν1) - log(ν2) + log(x))
+        end
         if r > 1
             return $bfc(ν2 / 2, ν1 / 2, inv(1 + r))
         end
@@ -46,6 +53,28 @@ for (f, fc) in (("cdf", "ccdf"), ("ccdf", "cdf"), ("logcdf", "logccdf"), ("logcc
         return $bf(ν1 / 2, ν2 / 2, u)
     end
     @eval $ff(ν1::Real, ν2::Real, x::Real) = $ff(promote(ν1, ν2, x)...)
+
+    # Used only when a finite variate's ratio (or Student-t square) loses range.
+    # Retain log(z) as well as z: z can underflow while the beta tail is finite.
+    @eval function $(Symbol("_fdist" * f * "_logratio"))(ν1, ν2, logr)
+        upper = logr > 0
+        a, b = upper ? (ν2 / 2, ν1 / 2) : (ν1 / 2, ν2 / 2)
+        logz = -log1pexp(abs(logr))
+        z = exp(logz)
+        if z >= floatmin(z)
+            return upper ? $bfc(a, b, z) : $bf(a, b, z)
+        end
+        lp = _betalogcdf_small(a, b, z, logz)
+        return $(if f == "cdf"
+            :(upper ? -expm1(lp) : exp(lp))
+        elseif f == "ccdf"
+            :(upper ? exp(lp) : -expm1(lp))
+        elseif f == "logcdf"
+            :(upper ? log1mexp(lp) : lp)
+        else
+            :(upper ? lp : log1mexp(lp))
+        end)
+    end
 end
 
 # The quantile is `ν2 * x / (ν1 * (1 - x))` for the quantile `x` of `u ~ Beta(ν1 / 2, ν2 / 2)`,

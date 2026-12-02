@@ -10,12 +10,16 @@ function tdistlogpdf(ν::T, x::T) where {T <: Real}
 end
 
 function tdistcdf(ν::T, x::T) where {T <: Real}
+    x2 = float(x)^2
     if isinf(ν)
         return normcdf(x)
+    elseif isfinite(x) && 0 < ν < Inf && (!isfinite(x2) || (!iszero(x) && x2 < floatmin(x2)))
+        p = _fdistccdf_logratio(one(ν), ν, 2 * log(abs(x)) - log(ν)) / 2
+        return x < 0 ? p : 1 - p
     elseif x < 0
-        return fdistccdf(one(ν), ν, x^2) / 2
+        return fdistccdf(one(ν), ν, x2) / 2
     else
-        return 1 - fdistccdf(one(ν), ν, x^2) / 2
+        return 1 - fdistccdf(one(ν), ν, x2) / 2
     end
 end
 tdistcdf(ν::Real, x::Real) = tdistcdf(map(float, promote(ν, x))...)
@@ -23,13 +27,17 @@ tdistcdf(ν::Real, x::Real) = tdistcdf(map(float, promote(ν, x))...)
 tdistccdf(ν::Real, x::Real) = tdistcdf(ν, -x)
 
 function tdistlogcdf(ν::T, x::T) where {T <: Real}
+    x2 = float(x)^2
     if isinf(ν)
         return normlogcdf(x)
+    elseif isfinite(x) && 0 < ν < Inf && (!isfinite(x2) || (!iszero(x) && x2 < floatmin(x2)))
+        lp = _fdistlogccdf_logratio(one(ν), ν, 2 * log(abs(x)) - log(ν)) - logtwo
+        return x < 0 ? lp : log1mexp(lp)
     elseif x < 0
-        ret = fdistlogccdf(one(ν), ν, x^2)
+        ret = fdistlogccdf(one(ν), ν, x2)
         return ret - logtwo
     else
-        return log1p(-fdistccdf(one(ν), ν, x^2) / 2)
+        return log1p(-fdistccdf(one(ν), ν, x2) / 2)
     end
 end
 tdistlogcdf(ν::Real, x::Real) = tdistlogcdf(map(float, promote(ν, x))...)
