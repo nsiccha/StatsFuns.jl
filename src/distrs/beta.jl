@@ -67,8 +67,13 @@ function betalogccdf(α::Real, β::Real, x::Real)
         return log(last(promote(α, β, x, x < 1)))
     end
 
-    p, q = beta_inc(α, β, clamp(x, 0, 1))
-    if q < 0.7
+    _x = clamp(x, 0, 1)
+    p, q = beta_inc(α, β, _x)
+    if q < floatmin(q)
+        # Compute the logarithm directly when the probability underflows. Reflecting
+        # through betalogcdf(β, α, 1 - x) can lose the small original argument.
+        return oftype(q, Rmath.pbeta(_x, α, β, false, true))
+    elseif q < 0.7
         return log(q)
     else
         return log1p(-p)
