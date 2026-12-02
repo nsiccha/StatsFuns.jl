@@ -18,7 +18,7 @@
     end
 
     @testset "Beta upper tail ($T)" for T in (Float32, Float64)
-        cases = [(T(a), T(b), T(x)) for a in (1, 5), b in (500, 50000), x in (0.25, 1 / 3, 0.75)]
+        cases = [(T(a), T(b), T(x)) for a in (1, 5) for b in (500, 50000) for x in (0.25, 1 / 3, 0.75)]
         append!(
             cases, [
                 (T(1), T(1.0e16), T(1.0e-12)),
