@@ -3,20 +3,20 @@
   "line": {
     "repo": "nsiccha/StatsFuns.jl",
     "ref": "dogfood",
-    "sha": "12e056b8a3c84f77bd773361f986d5dad3dcc1ab"
+    "sha": "794db63ef2237f09ab561ca7c525617dbbe70134"
   },
   "upstream": {
     "repo": "JuliaStats/StatsFuns.jl",
     "ref": "master",
     "sha": "08bf7f7445f392671b44c7b5f9eb6e60b3ed7ea1"
   },
-  "prepared_at": "2026-12-02T14:48:03Z",
+  "prepared_at": "2026-12-05T09:50:00Z",
   "problems": [
     {
       "id": "f-student-t-tails",
       "role": "fix",
       "title": "F and Student-t tail probabilities round to zero at finite inputs",
-      "summary": "The lower tail of Student-t with one degree of freedom is a Cauchy probability. At −10⁹ the CDF returns zero and its logarithm returns −Inf, although both values are representable. The maintained correction also preserves finite tails when the F ratio or the squared Student-t input overflows, retaining logarithmic beta arguments even below the floating-point range.",
+      "summary": "The lower tail of Student-t with one degree of freedom is a Cauchy probability. At −10⁹ the CDF returns zero and its logarithm returns −Inf, although both values are representable. The maintained correction also preserves finite tails when the F ratio or the squared Student-t input overflows, retaining logarithmic beta arguments even below the floating-point range. When the beta upper-tail probability underflows, its logarithm is computed directly, so the F log-CDF stays finite instead of returning −Inf.",
       "repairs": [],
       "upstream_refs": [
         {
@@ -49,9 +49,23 @@
             "original": [
               "12e056b8a3c84f77bd773361f986d5dad3dcc1ab"
             ]
+          },
+          {
+            "sha": "8b29e5fbc6539686d671ead177a87b7529247e75",
+            "title": "Preserve finite logarithms of underflowed beta upper tails",
+            "original": [
+              "8b29e5fbc6539686d671ead177a87b7529247e75"
+            ]
+          },
+          {
+            "sha": "07947e58ae72876e19d41b92e1a4c4534e6e29de",
+            "title": "Use a flat vector for log-tail test cases",
+            "original": [
+              "07947e58ae72876e19d41b92e1a4c4534e6e29de"
+            ]
           }
         ],
-        "why_together": "The first change preserves complementary beta arguments; the second retains logarithmic arguments across F-ratio and Student-t squaring overflow. Both are needed for finite-input forward tails."
+        "why_together": "The first change preserves complementary beta arguments; the second retains logarithmic arguments across F-ratio and Student-t squaring overflow; the third computes the logarithm of an underflowed beta upper tail directly, which corrects a −Inf F log-CDF reported against the published fork, and the fourth adds its regression cases. All are needed for finite-input forward tails and their logarithms."
       },
       "depends_on": [],
       "requires": [],
@@ -80,6 +94,16 @@
           ],
           "result": "passed",
           "detail": "47,083 checks passed in a fresh process, including 709 transform-overflow and 549 previous extreme-tail regressions; registered SpecialFunctions 2.9.2. No full suite, AD or downstream consumer run."
+        },
+        {
+          "base": "08bf7f7445f392671b44c7b5f9eb6e60b3ed7ea1",
+          "julia": "1.10.12",
+          "bounds": "forced",
+          "tests": [
+            "Full package suite (Pkg.test) on the merged dogfood line"
+          ],
+          "result": "passed",
+          "detail": "1,203,463 passed, 0 failed, 2 broken (the suite's own Rmath expectations). Registered SpecialFunctions 2.9.2. No AD or downstream consumer run."
         }
       ]
     }
